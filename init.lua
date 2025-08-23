@@ -4,17 +4,9 @@ local core = require("core")
 local command = require("core.command")
 local common = require("core.common")
 
--- TODO: are not opening check submit
 -- TODO: handle files and directories
 -- TODO: if directory is selected update the path and go again
 -- TODO: if a key is - for example go to parent directory 
--- TODO: we can have current folder or root_dir after its detection
--- TODO: get current directory
--- TODO: list all files:
---       local files = system.list_dir(project_directory)
--- TODO: pass them to box
--- TODO: get user selection
--- TODO: open the file
 
 local root_dir = ""
 local coroutine_running = false
@@ -42,21 +34,28 @@ local function get_visited_files()
   return {}
 end
 
-local function show_soryn()
+local function show_scout()
     if not core.box_view then
        return
     end
 
     local files = system.list_dir(getcwd())
-    local label = "Scout [" .. getcwd() .. "]"
+    local stat = #files
 
-    core.box_view:enter(label , { -- TODO: prompt shall show the search directory 
-      show_suggestions = true, -- enusre suggestions are showing
+    core.box_view:enter("" , { 
+      show_suggestions = true,
+      label_fn = function()
+          local idx = core.box_view.suggestion_idx or 0
+          local stat_val = stat or 0
+          local cwd = getcwd() or ""
+
+          local label = "[" .. tostring(idx) .. "/" .. tostring(stat_val) .. "] Scout [" .. cwd .. "]: "
+          return label
+      end,
       submit = function(text, suggestion)
           if text == "" then return end
           -- TODO: sanitize path posix to open in windows and linux
           local filename = getcwd() .. "/" .. text
-          core.log("filename: %s ", filename)
           core.root_view:open_doc(core.open_doc(filename))
       end,
       suggest = function(text)
@@ -73,12 +72,17 @@ local function show_soryn()
         end
         -- matching_files = #results
         return results
-      end
+      end,
     })
     core.set_active_view(core.box_view)
 end
 
 command.add(nil, {
-  ["scout:open"] = show_soryn,
+  ["scout:open"] = show_scout,
 })
 
+local keymap = require "core.keymap"
+
+keymap.add {
+  ["ctrl+p"] = "scout:open"
+}
